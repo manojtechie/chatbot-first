@@ -1,0 +1,16 @@
+dist/
+junit/
+*.egg-info/
+__pycache__/
+testenv/
+*coverage*
+/.pytest_cache
+*.log
+.venv/
+.testenv/
+bin/
+.testVenv/
+.testvenv/
+.env
+research/.env
+.reference_images/

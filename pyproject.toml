@@ -1,0 +1,24 @@
+[build-system]
+requires = ["poetry-core>=1.9.0"]
+build-backend = "poetry.core.masonry.api"
+
+[project]
+name = "chatbot-first"
+version = "0.1.0"
+description = "LangGraph and Gemini chatbot experiments with a src layout."
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph",
+    "langchain-core",
+    "langchain-google-genai",
+    "python-dotenv",
+    "streamlit",
+]
+
+[project.scripts] # This can be included when we use main() in the project
+chatbot-cli = "chatbot_first.graphs.chatbot_graph:main"
+
+[tool.poetry]
+packages = [
+    { include = "chatbot_first", from = "src" },
+]
