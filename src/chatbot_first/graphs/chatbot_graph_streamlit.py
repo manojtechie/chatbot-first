@@ -43,6 +43,16 @@ def add_thread_to_conversation(thread_id):
         st.session_state["chat_threads"].append(thread_id)
 
 
+def derive_thread_title(messages: list[dict], fallback: str) -> str:
+    for msg in messages:
+        if msg.get("role") == "user":
+            content = msg.get("content")
+            if isinstance(content, str) and content.strip():
+                words = content.strip().split()
+                return " ".join(words[:3])
+    return fallback
+
+
 def reset_chat():
     """Start a fresh conversation and register its thread ID.
 
@@ -107,6 +117,9 @@ if "thread_id" not in st.session_state:
 if "chat_threads" not in st.session_state:
     st.session_state["chat_threads"] = []
 
+if "thread_titles" not in st.session_state:
+    st.session_state["thread_titles"] = {}
+
 
 # Register the current conversation even if it was already initialized above.
 add_thread_to_conversation(st.session_state["thread_id"])
@@ -151,6 +164,11 @@ def load_chat_history(thread_id: str):
     # Remove messages displayed for the previous active thread before restoring.
     st.session_state["message_history"] = []
 
+    st.session_state["thread_titles"].setdefault(
+        thread_id,
+        derive_thread_title(st.session_state["message_history"], thread_id[:8]),
+    )
+
     # Restore supported LangChain message types into a Streamlit-friendly shape.
     for message in messages:
         if isinstance(message, HumanMessage):
@@ -167,7 +185,8 @@ def load_chat_history(thread_id: str):
 for thread_id in reversed(st.session_state["chat_threads"]):
     # Each thread needs its own stable button key.  use_container_width makes
     # the button fill the sidebar instead of retaining a short fixed width.
-    if st.sidebar.button(thread_id, key=f"chat_{thread_id}", use_container_width=True):
+    label = st.session_state["thread_titles"].get(thread_id, thread_id[:8])
+    if st.sidebar.button(label, key=f"chat_{thread_id}", use_container_width=True):
         # Switch the active thread and restore that thread's checkpoint.
         st.session_state["thread_id"] = thread_id
 
@@ -230,7 +249,13 @@ if user_input:
     # Persist the submitted prompt before streaming the answer, so a rerun can
     # reproduce the user message even while the assistant is responding.
     st.session_state["message_history"].append({"role": "user", "content": user_input})
-    with st.chat_message("User"):
+    active_id = st.session_state["thread_id"]
+    st.session_state["thread_titles"].setdefault(
+        active_id,
+        derive_thread_title(st.session_state["message_history"], active_id[:8]),
+    )
+
+    with st.chat_message("user"):
         st.text(user_input)
 
     # write_stream consumes the generator and renders each yielded fragment
